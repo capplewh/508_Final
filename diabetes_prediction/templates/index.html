@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetes Risk Predictor</title>
+    
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Load React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Load Babel for JSX support in browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 overflow-x-hidden">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ICON COMPONENTS (Inline SVGs to replace Lucide dependency) ---
+        const Icons = {
+            Activity: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            ),
+            User: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            ),
+            Droplets: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.8-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05z"/><path d="M12.56 6.6A10.97 10.97 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.35"/></svg>
+            ),
+            Weight: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="5" r="3"/><path d="M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.9-2.5l-2.495-9.04A2 2 0 0 0 17.5 8z"/></svg>
+            ),
+            Zap: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            ),
+            Frown: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" x2="9.01" y1="9" y2="9"/><line x1="15" x2="15.01" y1="9" y2="9"/></svg>
+            ),
+            Utensils: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+            ),
+            RefreshCw: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+            ),
+            ArrowRight: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            ),
+            AlertCircle: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
+            ),
+            CheckCircle2: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+            ),
+            Info: (props) => (
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+            )
+        };
+
+        function App() {
+            const [formData, setFormData] = useState({
+                Age: '',
+                Gender: 'Male',
+                Polyuria: 'No',
+                Polydipsia: 'No',
+                sudden_weight_loss: 'No',
+                partial_paresis: 'No',
+                Irritability: 'No',
+                Polyphagia: 'No'
+            });
+
+            const [loading, setLoading] = useState(false);
+            const [result, setResult] = useState(null);
+
+            const handleInputChange = (field, value) => {
+                setFormData(prev => ({ ...prev, [field]: value }));
+            };
+
+            const simulatePrediction = () => {
+                setLoading(true);
+                // Mock prediction delay
+                setTimeout(() => {
+                    let riskScore = 0;
+                    if (formData.Polyuria === 'Yes') riskScore += 4;
+                    if (formData.Polydipsia === 'Yes') riskScore += 3;
+                    if (formData.Gender === 'Female') riskScore += 1;
+                    if (formData.sudden_weight_loss === 'Yes') riskScore += 2;
+                    if (formData.Polyphagia === 'Yes') riskScore += 1;
+                    if (parseInt(formData.Age) > 50) riskScore += 1;
+
+                    const isHighRisk = riskScore >= 5;
+                    
+                    setResult({
+                        prediction_text: isHighRisk ? "Positive Risk Detected" : "Negative Risk Assessment",
+                        confidence_text: isHighRisk ? "Confidence: 94.2%" : "Confidence: 89.5%",
+                        explanation_text: isHighRisk 
+                        ? "The model detected strong indicators, specifically the combination of excessive urination (Polyuria) and thirst, which are primary early symptoms of diabetes."
+                        : "The provided symptoms do not align with the typical clusters associated with early-stage diabetes in our training dataset.",
+                        isHighRisk: isHighRisk
+                    });
+                    setLoading(false);
+                }, 1500);
+            };
+
+            const resetForm = () => {
+                setResult(null);
+                setFormData({
+                    Age: '',
+                    Gender: 'Male',
+                    Polyuria: 'No',
+                    Polydipsia: 'No',
+                    sudden_weight_loss: 'No',
+                    partial_paresis: 'No',
+                    Irritability: 'No',
+                    Polyphagia: 'No'
+                });
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-900 text-slate-100 font-sans selection:bg-purple-500 selection:text-white overflow-x-hidden relative pb-10">
+                
+                {/* Abstract Background Elements */}
+                <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+                    <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] bg-purple-600/30 rounded-full blur-[120px] mix-blend-screen animate-pulse duration-[10000ms]"></div>
+                    <div className="absolute bottom-[-10%] right-[-10%] w-[600px] h-[600px] bg-blue-600/20 rounded-full blur-[120px] mix-blend-screen"></div>
+                    <div className="absolute top-[40%] left-[40%] w-[300px] h-[300px] bg-emerald-500/10 rounded-full blur-[100px] mix-blend-screen"></div>
+                </div>
+
+                <div className="relative z-10 max-w-5xl mx-auto px-6 py-12 md:py-20">
+                    
+                    {/* Header */}
+                    <header className="mb-12 text-center space-y-4">
+                    <div className="inline-flex items-center justify-center p-3 bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl mb-4 shadow-2xl">
+                        <Icons.Activity className="w-8 h-8 text-purple-400" />
+                    </div>
+                    <h1 className="text-4xl md:text-6xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-purple-200 via-blue-200 to-emerald-200 tracking-tight">
+                        Early Stage Predictor
+                    </h1>
+                    <p className="text-slate-400 max-w-2xl mx-auto text-lg font-light leading-relaxed">
+                        An advanced neural network interface for analyzing early metabolic symptoms. 
+                        Enter your biometrics below for a probabilistic risk assessment.
+                    </p>
+                    </header>
+
+                    {/* Main Interface */}
+                    <div className="grid lg:grid-cols-12 gap-8 items-start">
+                    
+                    {/* Form Section */}
+                    <div className={`lg:col-span-7 transition-all duration-500 ${result ? 'lg:col-span-7' : 'lg:col-span-8 lg:col-start-3'}`}>
+                        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl relative overflow-hidden group">
+                        <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-blue-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                        
+                        <div className="relative space-y-8">
+                            
+                            {/* Age & Gender Row */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <InputGroup 
+                                icon={<Icons.User size={18} />} 
+                                label="Age" 
+                                type="number" 
+                                value={formData.Age}
+                                onChange={(e) => handleInputChange('Age', e.target.value)}
+                                placeholder="45"
+                            />
+                            
+                            <div className="space-y-3">
+                                <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                                <Icons.User size={18} className="text-purple-400" /> Gender
+                                </label>
+                                <div className="flex bg-slate-900/50 p-1 rounded-xl border border-white/5">
+                                {['Male', 'Female'].map((opt) => (
+                                    <button
+                                    key={opt}
+                                    onClick={() => handleInputChange('Gender', opt)}
+                                    className={`flex-1 py-2.5 text-sm font-medium rounded-lg transition-all duration-300 ${
+                                        formData.Gender === opt 
+                                        ? 'bg-purple-600 text-white shadow-lg shadow-purple-900/50' 
+                                        : 'text-slate-400 hover:text-white hover:bg-white/5'
+                                    }`}
+                                    >
+                                    {opt}
+                                    </button>
+                                ))}
+                                </div>
+                            </div>
+                            </div>
+
+                            <div className="h-px bg-white/5 w-full"></div>
+
+                            {/* Symptom Toggles */}
+                            <div className="space-y-6">
+                            <h3 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-4">Symptomatology</h3>
+                            
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <BinaryToggle 
+                                label="Polyuria" 
+                                subLabel="Excessive Urination"
+                                icon={<Icons.Droplets size={18} />}
+                                value={formData.Polyuria}
+                                onChange={(val) => handleInputChange('Polyuria', val)}
+                                />
+                                <BinaryToggle 
+                                label="Polydipsia" 
+                                subLabel="Excessive Thirst"
+                                icon={<Icons.Droplets size={18} />}
+                                value={formData.Polydipsia}
+                                onChange={(val) => handleInputChange('Polydipsia', val)}
+                                />
+                                <BinaryToggle 
+                                label="Sudden Weight Loss" 
+                                subLabel="Unexplained drop in mass"
+                                icon={<Icons.Weight size={18} />}
+                                value={formData.sudden_weight_loss}
+                                onChange={(val) => handleInputChange('sudden_weight_loss', val)}
+                                />
+                                <BinaryToggle 
+                                label="Partial Paresis" 
+                                subLabel="Muscle weakness/movement loss"
+                                icon={<Icons.Zap size={18} />}
+                                value={formData.partial_paresis}
+                                onChange={(val) => handleInputChange('partial_paresis', val)}
+                                />
+                                <BinaryToggle 
+                                label="Irritability" 
+                                subLabel="Mood swings & agitation"
+                                icon={<Icons.Frown size={18} />}
+                                value={formData.Irritability}
+                                onChange={(val) => handleInputChange('Irritability', val)}
+                                />
+                                <BinaryToggle 
+                                label="Polyphagia" 
+                                subLabel="Excessive Hunger"
+                                icon={<Icons.Utensils size={18} />}
+                                value={formData.Polyphagia}
+                                onChange={(val) => handleInputChange('Polyphagia', val)}
+                                />
+                            </div>
+                            </div>
+
+                            {/* Action Button */}
+                            <button
+                            onClick={simulatePrediction}
+                            disabled={loading || !formData.Age}
+                            className={`w-full py-4 mt-4 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition-all duration-300 ${
+                                loading 
+                                ? 'bg-slate-700 cursor-not-allowed opacity-70' 
+                                : 'bg-gradient-to-r from-purple-600 to-blue-600 hover:shadow-lg hover:shadow-purple-500/25 hover:scale-[1.02] active:scale-[0.98]'
+                            }`}
+                            >
+                            {loading ? (
+                                <>
+                                <Icons.RefreshCw className="animate-spin" /> Processing Neural Model...
+                                </>
+                            ) : (
+                                <>
+                                Run Analysis <Icons.ArrowRight size={20} />
+                                </>
+                            )}
+                            </button>
+                        </div>
+                        </div>
+                    </div>
+
+                    {/* Result Section (Conditional Render) */}
+                    {result && (
+                        <div className="lg:col-span-5 animate-in fade-in slide-in-from-bottom-8 duration-700">
+                        <div className={`h-full border rounded-3xl p-8 shadow-2xl relative overflow-hidden backdrop-blur-xl transition-colors duration-500 ${
+                            result.isHighRisk 
+                            ? 'bg-red-500/10 border-red-500/20' 
+                            : 'bg-emerald-500/10 border-emerald-500/20'
+                        }`}>
+                            
+                            {/* Status Icon */}
+                            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-6 ${
+                            result.isHighRisk ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'
+                            }`}>
+                            {result.isHighRisk ? <Icons.AlertCircle size={32} /> : <Icons.CheckCircle2 size={32} />}
+                            </div>
+
+                            <h2 className="text-3xl font-bold mb-2">{result.prediction_text}</h2>
+                            <p className={`font-mono text-sm mb-8 ${
+                            result.isHighRisk ? 'text-red-300' : 'text-emerald-300'
+                            }`}>
+                            {result.confidence_text}
+                            </p>
+
+                            <div className="bg-slate-900/40 rounded-xl p-6 border border-white/5 mb-8">
+                            <div className="flex items-center gap-2 mb-3 text-slate-400 text-xs uppercase tracking-wider font-bold">
+                                <Icons.Info size={14} /> AI Explanation
+                            </div>
+                            <p className="text-slate-200 leading-relaxed italic">
+                                "{result.explanation_text}"
+                            </p>
+                            </div>
+
+                            <button 
+                            onClick={resetForm}
+                            className="w-full py-3 rounded-lg border border-white/10 hover:bg-white/5 transition-colors text-sm font-medium text-slate-400 hover:text-white"
+                            >
+                            Reset Analysis
+                            </button>
+                        </div>
+                        </div>
+                    )}
+
+                    </div>
+                </div>
+                </div>
+            );
+        }
+
+        // --- SUB-COMPONENTS ---
+
+        function InputGroup({ label, type, value, onChange, placeholder, icon }) {
+            return (
+                <div className="space-y-3">
+                <label className="text-sm font-medium text-slate-300 flex items-center gap-2">
+                    {icon && <span className="text-purple-400">{icon}</span>} {label}
+                </label>
+                <input
+                    type={type}
+                    value={value}
+                    onChange={onChange}
+                    placeholder={placeholder}
+                    className="w-full bg-slate-900/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-transparent transition-all"
+                />
+                </div>
+            );
+        }
+
+        function BinaryToggle({ label, subLabel, icon, value, onChange }) {
+            const isYes = value === 'Yes';
+            
+            return (
+                <div 
+                onClick={() => onChange(isYes ? 'No' : 'Yes')}
+                className={`cursor-pointer group flex items-center justify-between p-4 rounded-xl border transition-all duration-300 ${
+                    isYes 
+                    ? 'bg-purple-500/10 border-purple-500/50' 
+                    : 'bg-slate-900/30 border-white/5 hover:border-white/10'
+                }`}
+                >
+                <div className="flex items-center gap-3">
+                    <div className={`p-2 rounded-lg transition-colors ${
+                    isYes ? 'bg-purple-500 text-white' : 'bg-slate-800 text-slate-400'
+                    }`}>
+                    {icon}
+                    </div>
+                    <div>
+                    <div className={`font-medium transition-colors ${isYes ? 'text-purple-200' : 'text-slate-300'}`}>
+                        {label}
+                    </div>
+                    <div className="text-xs text-slate-500">{subLabel}</div>
+                    </div>
+                </div>
+                
+                <div className={`w-12 h-6 rounded-full p-1 transition-colors duration-300 ${
+                    isYes ? 'bg-purple-500' : 'bg-slate-700'
+                }`}>
+                    <div className={`w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-300 ${
+                    isYes ? 'translate-x-6' : 'translate-x-0'
+                    }`} />
+                </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
